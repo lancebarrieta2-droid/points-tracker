@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171521">
+  <meta name="description" content="An offline points tracker for participants and custom categories.">
+  <title>Points Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">✦</div>
+    <div><p class="eyebrow">SIMPLE SCOREKEEPING</p><h1>Points Tracker</h1></div>
+    <span class="offline-pill"><i></i> Offline ready</span>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <div><p class="eyebrow">YOUR SCOREBOARD</p><h2>Keep track of every point.</h2>
+      <p class="muted">Add participants, create categories, and watch the totals update automatically.</p></div>
+      <div class="stat-card"><span>Participants</span><strong id="participantCount">0</strong></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">PEOPLE</p><h2>Participants</h2></div>
+        <button class="primary" id="addParticipantBtn">＋ Add person</button></div>
+      <form id="participantForm" class="inline-form" hidden>
+        <input id="participantName" maxlength="40" placeholder="Enter participant name" aria-label="Participant name" required>
+        <button class="primary" type="submit">Save</button><button class="secondary" type="button" id="cancelParticipant">Cancel</button>
+      </form>
+      <div id="emptyState" class="empty-state"><span>✦</span><strong>No participants yet</strong><p>Add your first person to start tracking points.</p></div>
+      <div id="participants" class="participants"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">SCORING</p><h2>Categories</h2></div>
+        <button class="secondary" id="addCategoryBtn">＋ Add category</button></div>
+      <form id="categoryForm" class="inline-form" hidden>
+        <input id="categoryName" maxlength="30" placeholder="e.g. Mabait" aria-label="Category name" required>
+        <button class="primary" type="submit">Add</button><button class="secondary" type="button" id="cancelCategory">Cancel</button>
+      </form>
+      <div id="categories" class="category-list"></div>
+      <p class="hint">Use +1 or −1 for quick scoring, or enter a custom amount.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">LEADERBOARD</p><h2>Current ranking</h2></div>
+        <button class="text-button" id="resetBtn">Reset scores</button></div>
+      <div id="leaderboard" class="leaderboard"><p class="muted">Your ranking will appear here.</p></div>
+    </section>
+
+    <footer><span>Points Tracker</span><span>Saved on this device</span></footer>
+  </main>
+
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm">
+      <p class="eyebrow">PARTICIPANT</p><h2>Edit name</h2>
+      <input id="editName" maxlength="40" required>
+      <div class="dialog-actions"><button class="secondary" value="cancel">Cancel</button><button class="primary" id="saveEdit" value="save">Save</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

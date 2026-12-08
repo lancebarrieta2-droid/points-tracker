@@ -1,0 +1,32 @@
+const KEY='points-tracker-pwa-v1';
+const defaults={categories:['Mabait','Masigla','Matalino'],people:[]};
+let state=load();let editingId=null;
+function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return structuredClone(defaults)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
+function total(p){return Object.values(p.scores||{}).reduce((a,b)=>a+(Number(b)||0),0)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function render(){
+ document.querySelector('#participantCount').textContent=state.people.length;
+ document.querySelector('#emptyState').hidden=state.people.length>0;
+ document.querySelector('#participants').innerHTML=state.people.map(p=>`<article class="person-card"><div class="person-head"><div class="avatar">${esc(p.name.trim().charAt(0).toUpperCase()||'?')}</div><div class="person-name">${esc(p.name)}</div><span class="person-total">${total(p)} pts</span><button class="icon-btn" title="Rename" onclick="renamePerson('${p.id}')">✎</button><button class="icon-btn" title="Delete" onclick="deletePerson('${p.id}')">✕</button></div>${state.categories.map(c=>{const v=Number(p.scores[c]||0);return `<div class="score-row"><span class="score-label">${esc(c)}</span><button class="mini" onclick="changeScore('${p.id}','${esc(c)}',-1)">−1</button><span class="score-value">${v}</span><button class="mini plus" onclick="changeScore('${p.id}','${esc(c)}',1)">+1</button></div>`}).join('')}<div class="custom-row"><input id="amt-${p.id}" type="number" step="1" placeholder="Amount" aria-label="Custom amount for ${esc(p.name)}"><select id="cat-${p.id}" aria-label="Choose category" class="mini">${state.categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><button class="mini plus" onclick="customScore('${p.id}',1)">Add</button><button class="mini" onclick="customScore('${p.id}',-1)">−</button></div></article>`).join('');
+ document.querySelector('#categories').innerHTML=state.categories.map(c=>`<span class="category-chip">${esc(c)} <button title="Remove ${esc(c)}" onclick="deleteCategory('${esc(c)}')">×</button></span>`).join('')||'<span class="muted">No categories yet. Add one to start scoring.</span>';
+ const sorted=[...state.people].sort((a,b)=>total(b)-total(a));
+ document.querySelector('#leaderboard').innerHTML=sorted.length?sorted.map((p,i)=>`<div class="rank-row"><span class="rank-number">#${i+1}</span><span class="rank-name">${esc(p.name)}</span><span class="rank-score">${total(p)} pts</span></div>`).join(''):'<p class="muted">Your ranking will appear here.</p>';
+}
+document.querySelector('#addParticipantBtn').onclick=()=>{document.querySelector('#participantForm').hidden=false;document.querySelector('#participantName').focus()};
+document.querySelector('#cancelParticipant').onclick=()=>document.querySelector('#participantForm').hidden=true;
+document.querySelector('#participantForm').onsubmit=e=>{e.preventDefault();const input=document.querySelector('#participantName');const name=input.value.trim();if(!name)return;if(state.people.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast('That name is already on the list.');state.people.push({id:id(),name,scores:Object.fromEntries(state.categories.map(c=>[c,0]))});input.value='';e.target.hidden=true;save();toast('Participant added.')};
+document.querySelector('#addCategoryBtn').onclick=()=>{document.querySelector('#categoryForm').hidden=false;document.querySelector('#categoryName').focus()};
+document.querySelector('#cancelCategory').onclick=()=>document.querySelector('#categoryForm').hidden=true;
+document.querySelector('#categoryForm').onsubmit=e=>{e.preventDefault();const input=document.querySelector('#categoryName');const name=input.value.trim();if(!name)return;if(state.categories.some(c=>c.toLowerCase()===name.toLowerCase()))return toast('That category already exists.');state.categories.push(name);state.people.forEach(p=>p.scores[name]=0);input.value='';e.target.hidden=true;save();toast('Category added.')};
+window.changeScore=(pid,cat,amount)=>{const p=state.people.find(x=>x.id===pid);if(!p)return;p.scores[cat]=Number(p.scores[cat]||0)+amount;save()};
+window.customScore=(pid,sign)=>{const input=document.querySelector(`#amt-${CSS.escape(pid)}`);const amount=Number(input.value);if(!Number.isFinite(amount)||amount<=0)return toast('Enter an amount greater than zero.');const cat=document.querySelector(`#cat-${CSS.escape(pid)}`).value;const p=state.people.find(x=>x.id===pid);p.scores[cat]=Number(p.scores[cat]||0)+amount*sign;input.value='';save()};
+window.deletePerson=pid=>{const p=state.people.find(x=>x.id===pid);if(p&&confirm(`Remove ${p.name}?`)){state.people=state.people.filter(x=>x.id!==pid);save();toast('Participant removed.')}};
+window.renamePerson=pid=>{const p=state.people.find(x=>x.id===pid);if(!p)return;editingId=pid;document.querySelector('#editName').value=p.name;document.querySelector('#editDialog').showModal()};
+document.querySelector('#editForm').onsubmit=e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();const name=document.querySelector('#editName').value.trim();if(!name)return;const p=state.people.find(x=>x.id===editingId);if(state.people.some(x=>x.id!==editingId&&x.name.toLowerCase()===name.toLowerCase()))return toast('That name is already on the list.');p.name=name;document.querySelector('#editDialog').close();save()};
+window.deleteCategory=cat=>{if(!confirm(`Remove "${cat}" and its scores from everyone?`))return;state.categories=state.categories.filter(c=>c!==cat);state.people.forEach(p=>delete p.scores[cat]);save();toast('Category removed.')};
+document.querySelector('#resetBtn').onclick=()=>{if(!state.people.length)return toast('There are no scores to reset.');if(confirm('Reset all scores to zero? Names and categories will stay.')){state.people.forEach(p=>state.categories.forEach(c=>p.scores[c]=0));save();toast('All scores reset.')}};
+if('serviceWorker'in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+render();
